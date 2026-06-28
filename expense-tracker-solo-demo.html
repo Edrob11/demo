@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Expenses">
+  <title>Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #f4f3ef;
+      --card: #ffffff;
+      --border: #e3e1d9;
+      --border-strong: #cfccc1;
+      --text-primary: #1d1c19;
+      --text-secondary: #6b6a63;
+      --text-muted: #9a9890;
+      --accent: #d85a30;
+      --accent-light: #faece7;
+      --accent-dark: #4a1b0c;
+      --green: #3b6d11;
+      --green-light: #eaf3de;
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161513;
+        --card: #211f1c;
+        --border: #34322c;
+        --border-strong: #45423a;
+        --text-primary: #f1efe8;
+        --text-secondary: #b4b2a9;
+        --text-muted: #888780;
+        --accent: #f0997b;
+        --accent-light: #4a1b0c;
+        --accent-dark: #faece7;
+        --green: #97c459;
+        --green-light: #173404;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: calc(env(safe-area-inset-top) + 16px) 16px 100px;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      margin: 0 0 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0 0 20px;
+    }
+
+    .tab-nav {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 18px;
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 4px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      padding: 9px 0;
+      border-radius: 9px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: white;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+    }
+
+    .month-nav button {
+      background: none;
+      border: none;
+      color: var(--text-primary);
+      font-size: 18px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+
+    .month-label {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .metric-card {
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .metric-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 0 0 4px;
+    }
+
+    .metric-value {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .metric-value.spend {
+      color: var(--accent);
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 24px 0 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .cat-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 4px;
+      margin: 0 -4px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+
+    .cat-bar-row:active {
+      background: var(--border);
+    }
+
+    .cat-bar-row.dimmed {
+      opacity: 0.32;
+    }
+
+    .cat-bar-name {
+      font-size: 13px;
+      width: 92px;
+      flex-shrink: 0;
+      color: var(--text-primary);
+    }
+
+    .cat-bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .cat-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+    }
+
+    .cat-bar-amt {
+      font-size: 13px;
+      width: 64px;
+      text-align: right;
+      flex-shrink: 0;
+      color: var(--text-secondary);
+    }
+
+    .transactions-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 24px 0 10px;
+    }
+
+    .remove-filter-btn {
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      border: none;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .entry-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .entry-card {
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .entry-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--accent-light);
+      color: var(--accent-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .entry-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .entry-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .entry-meta {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin: 2px 0 0;
+    }
+
+    .entry-amt {
+      font-size: 15px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .entry-del {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 18px;
+      padding: 4px 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .fab {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom) + 20px);
+      right: 20px;
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      border: none;
+      font-size: 28px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+    }
+
+    .sheet-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      display: none;
+      align-items: flex-end;
+      z-index: 100;
+    }
+
+    .sheet-overlay.open {
+      display: flex;
+    }
+
+    .sheet {
+      background: var(--bg);
+      width: 100%;
+      border-radius: 20px 20px 0 0;
+      padding: 20px 20px calc(env(safe-area-inset-bottom) + 24px);
+      max-height: 88vh;
+      overflow-y: auto;
+    }
+
+    .sheet-handle {
+      width: 36px;
+      height: 4px;
+      background: var(--border-strong);
+      border-radius: 2px;
+      margin: 0 auto 16px;
+    }
+
+    .sheet-title {
+      font-size: 17px;
+      font-weight: 600;
+      margin: 0 0 18px;
+    }
+
+    label.field-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+      display: block;
+      margin: 14px 0 6px;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"] {
+      width: 100%;
+      font-size: 16px;
+      padding: 11px 12px;
+      border: 0.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text-primary);
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .cat-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .cat-grid.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .cat-chip {
+      border: 0.5px solid var(--border-strong);
+      border-radius: 10px;
+      background: var(--card);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      padding: 9px 4px;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cat-chip.selected {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+      font-weight: 600;
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 15px;
+      margin-top: 22px;
+      background: var(--accent);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cancel-btn {
+      width: 100%;
+      padding: 13px;
+      margin-top: 10px;
+      background: none;
+      color: var(--text-secondary);
+      border: none;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* Dashboard */
+    .months-input-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+    }
+
+    .months-input-row label {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .months-input-row input {
+      width: 56px;
+      font-size: 16px;
+      padding: 7px 8px;
+      border: 0.5px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text-primary);
+      text-align: center;
+    }
+
+    .export-btn {
+      margin-left: auto;
+      background: var(--card);
+      border: 0.5px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .export-btn.full-width-btn {
+      display: block;
+      width: 100%;
+      margin: 0 0 28px;
+      padding: 13px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+
+    .stats-table-wrap {
+      overflow-x: auto;
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+    }
+
+    table.stats-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    table.stats-table th,
+    table.stats-table td {
+      padding: 9px 10px;
+      text-align: right;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    table.stats-table th:first-child,
+    table.stats-table td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: var(--card);
+    }
+
+    table.stats-table th {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    table.stats-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.stats-table tr.total-row td {
+      font-weight: 700;
+      border-top: 1.5px solid var(--border-strong);
+    }
+
+    .chart-wrap {
+      background: var(--card);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 10px 8px;
+      margin-bottom: 16px;
+      overflow-x: auto;
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 12px 14px 4px;
+      font-size: 11.5px;
+    }
+
+    .chart-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--text-secondary);
+    }
+
+    .chart-legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .danger-btn {
+      width: 100%;
+      padding: 12px;
+      background: none;
+      border: 1.5px solid #b3261e;
+      border-radius: 10px;
+      color: #b3261e;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="app">
+    <h1>Expenses</h1>
+    <p class="subtitle">Track what you spend, month by month.</p>
+
+    <div class="tab-nav">
+      <button class="tab-btn active" id="tabMonthBtn">Month</button>
+      <button class="tab-btn" id="tabDashboardBtn">Dashboard</button>
+    </div>
+
+    <div id="monthView"></div>
+    <div id="dashboardView" style="display:none;"></div>
+  </div>
+
+  <button class="fab" id="addBtn" aria-label="Add transaction">+</button>
+
+  <div class="sheet-overlay" id="sheetOverlay">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <p class="sheet-title" id="sheetTitle">Add transaction</p>
+
+      <label class="field-label">Amount</label>
+      <input type="number" id="inputAmount" inputmode="decimal" placeholder="0.00" step="0.01">
+
+      <label class="field-label">Description</label>
+      <input type="text" id="inputDesc" placeholder="e.g. Loblaws groceries">
+
+      <label class="field-label">Date</label>
+      <input type="date" id="inputDate">
+
+      <label class="field-label">Category</label>
+      <div class="cat-grid" id="catGrid"></div>
+
+      <button class="save-btn" id="saveBtn">Save transaction</button>
+      <button class="danger-btn" id="deleteEntryBtn" style="display:none; margin-top:10px;">Delete this
+        transaction</button>
+      <button class="cancel-btn" id="cancelBtn">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var CATEGORIES = ['Other', 'Transport', 'Food', 'Internet', 'Household', 'Groceries', 'Shopping', 'Entertainment', 'Rent', 'Subscriptions', 'Insurance', 'Utilities', 'Loans'];
+
+      /* DEMO_DATA_START */
+      var DEMO_DATA = [{ "id": "d1", "amount": 1850.0, "description": "Apartment rent", "date": "2025-07-01", "category": "Rent" }, { "id": "d2", "amount": 65.0, "description": "Home internet", "date": "2025-07-01", "category": "Internet" }, { "id": "d3", "amount": 58.0, "description": "Hydro bill", "date": "2025-07-01", "category": "Utilities" }, { "id": "d4", "amount": 16.49, "description": "Netflix", "date": "2025-07-01", "category": "Subscriptions" }, { "id": "d5", "amount": 11.99, "description": "Spotify", "date": "2025-07-01", "category": "Subscriptions" }, { "id": "d6", "amount": 32.0, "description": "Tenant insurance", "date": "2025-07-01", "category": "Insurance" }, { "id": "d7", "amount": 40.61, "description": "Metro", "date": "2025-07-01", "category": "Groceries" }, { "id": "d8", "amount": 73.43, "description": "Loblaws", "date": "2025-07-05", "category": "Groceries" }, { "id": "d9", "amount": 28.61, "description": "Sobeys", "date": "2025-07-29", "category": "Groceries" }, { "id": "d10", "amount": 24.26, "description": "Loblaws", "date": "2025-07-14", "category": "Groceries" }, { "id": "d11", "amount": 60.41, "description": "No Frills", "date": "2025-07-07", "category": "Groceries" }, { "id": "d12", "amount": 37.11, "description": "Sobeys", "date": "2025-07-01", "category": "Groceries" }, { "id": "d13", "amount": 26.52, "description": "Tim Hortons", "date": "2025-07-14", "category": "Food" }, { "id": "d14", "amount": 38.59, "description": "Uber Eats", "date": "2025-07-09", "category": "Food" }, { "id": "d15", "amount": 22.27, "description": "Pizza night", "date": "2025-07-06", "category": "Food" }, { "id": "d16", "amount": 46.33, "description": "Tim Hortons", "date": "2025-07-05", "category": "Food" }, { "id": "d17", "amount": 12.62, "description": "Uber Eats", "date": "2025-07-11", "category": "Food" }, { "id": "d18", "amount": 42.05, "description": "Ramen Isshin", "date": "2025-07-04", "category": "Food" }, { "id": "d19", "amount": 40.48, "description": "Ramen Isshin", "date": "2025-07-20", "category": "Food" }, { "id": "d20", "amount": 29.91, "description": "Pizza night", "date": "2025-07-24", "category": "Food" }, { "id": "d21", "amount": 12.07, "description": "Pizza night", "date": "2025-07-30", "category": "Food" }, { "id": "d22", "amount": 32.56, "description": "BikeShare", "date": "2025-07-27", "category": "Transport" }, { "id": "d23", "amount": 11.77, "description": "BikeShare", "date": "2025-07-12", "category": "Transport" }, { "id": "d24", "amount": 25.84, "description": "Uber", "date": "2025-07-03", "category": "Transport" }, { "id": "d25", "amount": 35.56, "description": "Gas station", "date": "2025-07-25", "category": "Transport" }, { "id": "d26", "amount": 31.99, "description": "TTC fare", "date": "2025-07-28", "category": "Transport" }, { "id": "d27", "amount": 19.6, "description": "Gas station", "date": "2025-07-13", "category": "Transport" }, { "id": "d28", "amount": 56.01, "description": "IKEA", "date": "2025-07-06", "category": "Shopping" }, { "id": "d29", "amount": 93.09, "description": "IKEA", "date": "2025-07-22", "category": "Shopping" }, { "id": "d30", "amount": 83.18, "description": "Amazon order", "date": "2025-07-22", "category": "Shopping" }, { "id": "d31", "amount": 96.02, "description": "Hudson's Bay", "date": "2025-07-06", "category": "Shopping" }, { "id": "d32", "amount": 28.2, "description": "Bar night", "date": "2025-07-15", "category": "Entertainment" }, { "id": "d33", "amount": 25.18, "description": "Museum pass", "date": "2025-07-30", "category": "Entertainment" }, { "id": "d34", "amount": 20.37, "description": "Canadian Tire", "date": "2025-07-27", "category": "Household" }, { "id": "d35", "amount": 29.66, "description": "Home Depot", "date": "2025-07-02", "category": "Household" }, { "id": "d36", "amount": 17.36, "description": "Shoppers Drug Mart", "date": "2025-07-07", "category": "Other" }, { "id": "d37", "amount": 250.0, "description": "Student loan payment", "date": "2025-07-13", "category": "Loans" }, { "id": "d38", "amount": 1850.0, "description": "Apartment rent", "date": "2025-08-01", "category": "Rent" }, { "id": "d39", "amount": 65.0, "description": "Home internet", "date": "2025-08-01", "category": "Internet" }, { "id": "d40", "amount": 58.0, "description": "Hydro bill", "date": "2025-08-01", "category": "Utilities" }, { "id": "d41", "amount": 16.49, "description": "Netflix", "date": "2025-08-01", "category": "Subscriptions" }, { "id": "d42", "amount": 11.99, "description": "Spotify", "date": "2025-08-01", "category": "Subscriptions" }, { "id": "d43", "amount": 32.0, "description": "Tenant insurance", "date": "2025-08-01", "category": "Insurance" }, { "id": "d44", "amount": 62.96, "description": "Sobeys", "date": "2025-08-08", "category": "Groceries" }, { "id": "d45", "amount": 54.56, "description": "Sobeys", "date": "2025-08-24", "category": "Groceries" }, { "id": "d46", "amount": 49.51, "description": "Farm Boy", "date": "2025-08-19", "category": "Groceries" }, { "id": "d47", "amount": 59.51, "description": "Sobeys", "date": "2025-08-05", "category": "Groceries" }, { "id": "d48", "amount": 87.44, "description": "Loblaws", "date": "2025-08-25", "category": "Groceries" }, { "id": "d49", "amount": 82.2, "description": "No Frills", "date": "2025-08-05", "category": "Groceries" }, { "id": "d50", "amount": 26.83, "description": "Sobeys", "date": "2025-08-14", "category": "Groceries" }, { "id": "d51", "amount": 29.64, "description": "Pizza night", "date": "2025-08-20", "category": "Food" }, { "id": "d52", "amount": 35.53, "description": "Uber Eats", "date": "2025-08-18", "category": "Food" }, { "id": "d53", "amount": 38.28, "description": "Chipotle", "date": "2025-08-04", "category": "Food" }, { "id": "d54", "amount": 13.35, "description": "Ramen Isshin", "date": "2025-08-25", "category": "Food" }, { "id": "d55", "amount": 26.7, "description": "Tim Hortons", "date": "2025-08-14", "category": "Food" }, { "id": "d56", "amount": 46.9, "description": "Ramen Isshin", "date": "2025-08-31", "category": "Food" }, { "id": "d57", "amount": 28.8, "description": "Tim Hortons", "date": "2025-08-25", "category": "Food" }, { "id": "d58", "amount": 41.83, "description": "Ramen Isshin", "date": "2025-08-04", "category": "Food" }, { "id": "d59", "amount": 10.59, "description": "TTC fare", "date": "2025-08-20", "category": "Transport" }, { "id": "d60", "amount": 22.18, "description": "TTC fare", "date": "2025-08-25", "category": "Transport" }, { "id": "d61", "amount": 33.55, "description": "BikeShare", "date": "2025-08-25", "category": "Transport" }, { "id": "d62", "amount": 20.66, "description": "Gas station", "date": "2025-08-20", "category": "Transport" }, { "id": "d63", "amount": 32.36, "description": "Gas station", "date": "2025-08-04", "category": "Transport" }, { "id": "d64", "amount": 13.18, "description": "Gas station", "date": "2025-08-27", "category": "Transport" }, { "id": "d65", "amount": 34.41, "description": "BikeShare", "date": "2025-08-08", "category": "Transport" }, { "id": "d66", "amount": 30.48, "description": "Parking", "date": "2025-08-03", "category": "Transport" }, { "id": "d67", "amount": 119.31, "description": "Mark's", "date": "2025-08-05", "category": "Shopping" }, { "id": "d68", "amount": 74.46, "description": "IKEA", "date": "2025-08-06", "category": "Shopping" }, { "id": "d69", "amount": 121.19, "description": "Mark's", "date": "2025-08-20", "category": "Shopping" }, { "id": "d70", "amount": 35.94, "description": "Steam purchase", "date": "2025-08-23", "category": "Entertainment" }, { "id": "d71", "amount": 38.29, "description": "Steam purchase", "date": "2025-08-22", "category": "Entertainment" }, { "id": "d72", "amount": 21.39, "description": "Canadian Tire", "date": "2025-08-15", "category": "Household" }, { "id": "d73", "amount": 9.14, "description": "Home Depot", "date": "2025-08-03", "category": "Household" }, { "id": "d74", "amount": 39.78, "description": "Dollarama", "date": "2025-08-18", "category": "Household" }, { "id": "d75", "amount": 18.07, "description": "Misc purchase", "date": "2025-08-03", "category": "Other" }, { "id": "d76", "amount": 250.0, "description": "Student loan payment", "date": "2025-08-28", "category": "Loans" }, { "id": "d77", "amount": 1850.0, "description": "Apartment rent", "date": "2025-09-01", "category": "Rent" }, { "id": "d78", "amount": 65.0, "description": "Home internet", "date": "2025-09-01", "category": "Internet" }, { "id": "d79", "amount": 58.0, "description": "Hydro bill", "date": "2025-09-01", "category": "Utilities" }, { "id": "d80", "amount": 16.49, "description": "Netflix", "date": "2025-09-01", "category": "Subscriptions" }, { "id": "d81", "amount": 11.99, "description": "Spotify", "date": "2025-09-01", "category": "Subscriptions" }, { "id": "d82", "amount": 32.0, "description": "Tenant insurance", "date": "2025-09-01", "category": "Insurance" }, { "id": "d83", "amount": 38.28, "description": "Farm Boy", "date": "2025-09-09", "category": "Groceries" }, { "id": "d84", "amount": 65.79, "description": "Sobeys", "date": "2025-09-05", "category": "Groceries" }, { "id": "d85", "amount": 83.37, "description": "Farm Boy", "date": "2025-09-08", "category": "Groceries" }, { "id": "d86", "amount": 29.37, "description": "Loblaws", "date": "2025-09-07", "category": "Groceries" }, { "id": "d87", "amount": 54.19, "description": "Metro", "date": "2025-09-14", "category": "Groceries" }, { "id": "d88", "amount": 73.18, "description": "Loblaws", "date": "2025-09-15", "category": "Groceries" }, { "id": "d89", "amount": 26.61, "description": "Loblaws", "date": "2025-09-21", "category": "Groceries" }, { "id": "d90", "amount": 18.7, "description": "Uber Eats", "date": "2025-09-26", "category": "Food" }, { "id": "d91", "amount": 26.5, "description": "Chipotle", "date": "2025-09-07", "category": "Food" }, { "id": "d92", "amount": 19.86, "description": "Tim Hortons", "date": "2025-09-14", "category": "Food" }, { "id": "d93", "amount": 26.28, "description": "Uber Eats", "date": "2025-09-08", "category": "Food" }, { "id": "d94", "amount": 12.82, "description": "Chipotle", "date": "2025-09-28", "category": "Food" }, { "id": "d95", "amount": 41.61, "description": "Chipotle", "date": "2025-09-21", "category": "Food" }, { "id": "d96", "amount": 15.49, "description": "Tim Hortons", "date": "2025-09-03", "category": "Food" }, { "id": "d97", "amount": 31.94, "description": "TTC fare", "date": "2025-09-16", "category": "Transport" }, { "id": "d98", "amount": 10.94, "description": "Uber", "date": "2025-09-29", "category": "Transport" }, { "id": "d99", "amount": 13.96, "description": "Parking", "date": "2025-09-01", "category": "Transport" }, { "id": "d100", "amount": 14.56, "description": "Parking", "date": "2025-09-26", "category": "Transport" }, { "id": "d101", "amount": 25.86, "description": "BikeShare", "date": "2025-09-23", "category": "Transport" }, { "id": "d102", "amount": 11.7, "description": "TTC fare", "date": "2025-09-16", "category": "Transport" }, { "id": "d103", "amount": 23.38, "description": "Uber", "date": "2025-09-07", "category": "Transport" }, { "id": "d104", "amount": 24.12, "description": "IKEA", "date": "2025-09-24", "category": "Shopping" }, { "id": "d105", "amount": 71.8, "description": "Mark's", "date": "2025-09-19", "category": "Shopping" }, { "id": "d106", "amount": 16.81, "description": "Museum pass", "date": "2025-09-02", "category": "Entertainment" }, { "id": "d107", "amount": 47.7, "description": "Cineplex", "date": "2025-09-06", "category": "Entertainment" }, { "id": "d108", "amount": 29.8, "description": "Dollarama", "date": "2025-09-28", "category": "Household" }, { "id": "d109", "amount": 39.26, "description": "Dollarama", "date": "2025-09-29", "category": "Household" }, { "id": "d110", "amount": 30.64, "description": "Canadian Tire", "date": "2025-09-02", "category": "Household" }, { "id": "d111", "amount": 49.13, "description": "Shoppers Drug Mart", "date": "2025-09-19", "category": "Other" }, { "id": "d112", "amount": 18.5, "description": "Shoppers Drug Mart", "date": "2025-09-07", "category": "Other" }, { "id": "d113", "amount": 37.55, "description": "Gift", "date": "2025-09-13", "category": "Other" }, { "id": "d114", "amount": 250.0, "description": "Student loan payment", "date": "2025-09-15", "category": "Loans" }, { "id": "d115", "amount": 1850.0, "description": "Apartment rent", "date": "2025-10-01", "category": "Rent" }, { "id": "d116", "amount": 65.0, "description": "Home internet", "date": "2025-10-01", "category": "Internet" }, { "id": "d117", "amount": 58.0, "description": "Hydro bill", "date": "2025-10-01", "category": "Utilities" }, { "id": "d118", "amount": 16.49, "description": "Netflix", "date": "2025-10-01", "category": "Subscriptions" }, { "id": "d119", "amount": 11.99, "description": "Spotify", "date": "2025-10-01", "category": "Subscriptions" }, { "id": "d120", "amount": 32.0, "description": "Tenant insurance", "date": "2025-10-01", "category": "Insurance" }, { "id": "d121", "amount": 69.21, "description": "Farm Boy", "date": "2025-10-01", "category": "Groceries" }, { "id": "d122", "amount": 27.57, "description": "Loblaws", "date": "2025-10-19", "category": "Groceries" }, { "id": "d123", "amount": 42.16, "description": "Sobeys", "date": "2025-10-07", "category": "Groceries" }, { "id": "d124", "amount": 88.95, "description": "Metro", "date": "2025-10-30", "category": "Groceries" }, { "id": "d125", "amount": 50.08, "description": "No Frills", "date": "2025-10-29", "category": "Groceries" }, { "id": "d126", "amount": 85.36, "description": "Farm Boy", "date": "2025-10-06", "category": "Groceries" }, { "id": "d127", "amount": 9.31, "description": "Chipotle", "date": "2025-10-20", "category": "Food" }, { "id": "d128", "amount": 20.68, "description": "Chipotle", "date": "2025-10-27", "category": "Food" }, { "id": "d129", "amount": 45.62, "description": "Uber Eats", "date": "2025-10-22", "category": "Food" }, { "id": "d130", "amount": 13.5, "description": "Ramen Isshin", "date": "2025-10-05", "category": "Food" }, { "id": "d131", "amount": 15.06, "description": "Chipotle", "date": "2025-10-04", "category": "Food" }, { "id": "d132", "amount": 17.21, "description": "Chipotle", "date": "2025-10-10", "category": "Food" }, { "id": "d133", "amount": 35.81, "description": "Tim Hortons", "date": "2025-10-11", "category": "Food" }, { "id": "d134", "amount": 13.53, "description": "Parking", "date": "2025-10-17", "category": "Transport" }, { "id": "d135", "amount": 8.77, "description": "Uber", "date": "2025-10-30", "category": "Transport" }, { "id": "d136", "amount": 7.32, "description": "Gas station", "date": "2025-10-14", "category": "Transport" }, { "id": "d137", "amount": 25.11, "description": "TTC fare", "date": "2025-10-11", "category": "Transport" }, { "id": "d138", "amount": 28.24, "description": "TTC fare", "date": "2025-10-09", "category": "Transport" }, { "id": "d139", "amount": 22.83, "description": "Parking", "date": "2025-10-18", "category": "Transport" }, { "id": "d140", "amount": 76.38, "description": "Winners", "date": "2025-10-03", "category": "Shopping" }, { "id": "d141", "amount": 80.33, "description": "IKEA", "date": "2025-10-27", "category": "Shopping" }, { "id": "d142", "amount": 14.51, "description": "Concert tickets", "date": "2025-10-14", "category": "Entertainment" }, { "id": "d143", "amount": 65.94, "description": "Cineplex", "date": "2025-10-12", "category": "Entertainment" }, { "id": "d144", "amount": 44.01, "description": "Dollarama", "date": "2025-10-22", "category": "Household" }, { "id": "d145", "amount": 50.85, "description": "Pharmacy", "date": "2025-10-25", "category": "Other" }, { "id": "d146", "amount": 48.73, "description": "Gift", "date": "2025-10-24", "category": "Other" }, { "id": "d147", "amount": 250.0, "description": "Student loan payment", "date": "2025-10-28", "category": "Loans" }, { "id": "d148", "amount": 1850.0, "description": "Apartment rent", "date": "2025-11-01", "category": "Rent" }, { "id": "d149", "amount": 65.0, "description": "Home internet", "date": "2025-11-01", "category": "Internet" }, { "id": "d150", "amount": 58.0, "description": "Hydro bill", "date": "2025-11-01", "category": "Utilities" }, { "id": "d151", "amount": 16.49, "description": "Netflix", "date": "2025-11-01", "category": "Subscriptions" }, { "id": "d152", "amount": 11.99, "description": "Spotify", "date": "2025-11-01", "category": "Subscriptions" }, { "id": "d153", "amount": 32.0, "description": "Tenant insurance", "date": "2025-11-01", "category": "Insurance" }, { "id": "d154", "amount": 23.88, "description": "Farm Boy", "date": "2025-11-29", "category": "Groceries" }, { "id": "d155", "amount": 81.46, "description": "Metro", "date": "2025-11-24", "category": "Groceries" }, { "id": "d156", "amount": 42.28, "description": "No Frills", "date": "2025-11-14", "category": "Groceries" }, { "id": "d157", "amount": 51.07, "description": "Loblaws", "date": "2025-11-26", "category": "Groceries" }, { "id": "d158", "amount": 38.9, "description": "Farm Boy", "date": "2025-11-02", "category": "Groceries" }, { "id": "d159", "amount": 48.57, "description": "Farm Boy", "date": "2025-11-27", "category": "Groceries" }, { "id": "d160", "amount": 38.94, "description": "No Frills", "date": "2025-11-27", "category": "Groceries" }, { "id": "d161", "amount": 19.87, "description": "Ramen Isshin", "date": "2025-11-13", "category": "Food" }, { "id": "d162", "amount": 22.69, "description": "Ramen Isshin", "date": "2025-11-03", "category": "Food" }, { "id": "d163", "amount": 35.5, "description": "Pizza night", "date": "2025-11-17", "category": "Food" }, { "id": "d164", "amount": 21.91, "description": "Chipotle", "date": "2025-11-27", "category": "Food" }, { "id": "d165", "amount": 43.2, "description": "Uber Eats", "date": "2025-11-01", "category": "Food" }, { "id": "d166", "amount": 31.64, "description": "Tim Hortons", "date": "2025-11-09", "category": "Food" }, { "id": "d167", "amount": 23.9, "description": "Uber", "date": "2025-11-02", "category": "Transport" }, { "id": "d168", "amount": 19.09, "description": "Gas station", "date": "2025-11-12", "category": "Transport" }, { "id": "d169", "amount": 17.56, "description": "Uber", "date": "2025-11-17", "category": "Transport" }, { "id": "d170", "amount": 13.64, "description": "TTC fare", "date": "2025-11-19", "category": "Transport" }, { "id": "d171", "amount": 6.05, "description": "Parking", "date": "2025-11-23", "category": "Transport" }, { "id": "d172", "amount": 26.61, "description": "BikeShare", "date": "2025-11-30", "category": "Transport" }, { "id": "d173", "amount": 25.49, "description": "Mark's", "date": "2025-11-12", "category": "Shopping" }, { "id": "d174", "amount": 84.68, "description": "IKEA", "date": "2025-11-22", "category": "Shopping" }, { "id": "d175", "amount": 95.01, "description": "Amazon order", "date": "2025-11-22", "category": "Shopping" }, { "id": "d176", "amount": 52.01, "description": "Steam purchase", "date": "2025-11-17", "category": "Entertainment" }, { "id": "d177", "amount": 53.83, "description": "Bar night", "date": "2025-11-11", "category": "Entertainment" }, { "id": "d178", "amount": 23.51, "description": "Concert tickets", "date": "2025-11-18", "category": "Entertainment" }, { "id": "d179", "amount": 41.24, "description": "Dollarama", "date": "2025-11-13", "category": "Household" }, { "id": "d180", "amount": 37.59, "description": "IKEA accessories", "date": "2025-11-10", "category": "Household" }, { "id": "d181", "amount": 23.49, "description": "Home Depot", "date": "2025-11-01", "category": "Household" }, { "id": "d182", "amount": 28.46, "description": "Shoppers Drug Mart", "date": "2025-11-26", "category": "Other" }, { "id": "d183", "amount": 30.49, "description": "Gift", "date": "2025-11-15", "category": "Other" }, { "id": "d184", "amount": 250.0, "description": "Student loan payment", "date": "2025-11-22", "category": "Loans" }, { "id": "d185", "amount": 1850.0, "description": "Apartment rent", "date": "2025-12-01", "category": "Rent" }, { "id": "d186", "amount": 65.0, "description": "Home internet", "date": "2025-12-01", "category": "Internet" }, { "id": "d187", "amount": 58.0, "description": "Hydro bill", "date": "2025-12-01", "category": "Utilities" }, { "id": "d188", "amount": 16.49, "description": "Netflix", "date": "2025-12-01", "category": "Subscriptions" }, { "id": "d189", "amount": 11.99, "description": "Spotify", "date": "2025-12-01", "category": "Subscriptions" }, { "id": "d190", "amount": 32.0, "description": "Tenant insurance", "date": "2025-12-01", "category": "Insurance" }, { "id": "d191", "amount": 73.13, "description": "No Frills", "date": "2025-12-03", "category": "Groceries" }, { "id": "d192", "amount": 33.2, "description": "No Frills", "date": "2025-12-08", "category": "Groceries" }, { "id": "d193", "amount": 96.78, "description": "No Frills", "date": "2025-12-02", "category": "Groceries" }, { "id": "d194", "amount": 56.61, "description": "Loblaws", "date": "2025-12-20", "category": "Groceries" }, { "id": "d195", "amount": 36.78, "description": "Sobeys", "date": "2025-12-29", "category": "Groceries" }, { "id": "d196", "amount": 59.57, "description": "Farm Boy", "date": "2025-12-23", "category": "Groceries" }, { "id": "d197", "amount": 71.86, "description": "No Frills", "date": "2025-12-08", "category": "Groceries" }, { "id": "d198", "amount": 81.16, "description": "Loblaws", "date": "2025-12-01", "category": "Groceries" }, { "id": "d199", "amount": 27.12, "description": "Chipotle", "date": "2025-12-06", "category": "Food" }, { "id": "d200", "amount": 44.78, "description": "Tim Hortons", "date": "2025-12-18", "category": "Food" }, { "id": "d201", "amount": 14.2, "description": "Pizza night", "date": "2025-12-04", "category": "Food" }, { "id": "d202", "amount": 47.53, "description": "Chipotle", "date": "2025-12-15", "category": "Food" }, { "id": "d203", "amount": 46.05, "description": "Ramen Isshin", "date": "2025-12-20", "category": "Food" }, { "id": "d204", "amount": 32.89, "description": "Pizza night", "date": "2025-12-29", "category": "Food" }, { "id": "d205", "amount": 19.38, "description": "BikeShare", "date": "2025-12-14", "category": "Transport" }, { "id": "d206", "amount": 19.5, "description": "Parking", "date": "2025-12-06", "category": "Transport" }, { "id": "d207", "amount": 31.2, "description": "TTC fare", "date": "2025-12-25", "category": "Transport" }, { "id": "d208", "amount": 20.54, "description": "BikeShare", "date": "2025-12-09", "category": "Transport" }, { "id": "d209", "amount": 19.2, "description": "Gas station", "date": "2025-12-08", "category": "Transport" }, { "id": "d210", "amount": 13.03, "description": "Gas station", "date": "2025-12-23", "category": "Transport" }, { "id": "d211", "amount": 32.79, "description": "Gas station", "date": "2025-12-11", "category": "Transport" }, { "id": "d212", "amount": 10.52, "description": "TTC fare", "date": "2025-12-03", "category": "Transport" }, { "id": "d213", "amount": 93.59, "description": "Winners", "date": "2025-12-23", "category": "Shopping" }, { "id": "d214", "amount": 61.61, "description": "Mark's", "date": "2025-12-03", "category": "Shopping" }, { "id": "d215", "amount": 62.49, "description": "Mark's", "date": "2025-12-18", "category": "Shopping" }, { "id": "d216", "amount": 59.67, "description": "Mark's", "date": "2025-12-07", "category": "Shopping" }, { "id": "d217", "amount": 119.23, "description": "Hudson's Bay", "date": "2025-12-25", "category": "Shopping" }, { "id": "d218", "amount": 34.82, "description": "Museum pass", "date": "2025-12-28", "category": "Entertainment" }, { "id": "d219", "amount": 24.13, "description": "Home Depot", "date": "2025-12-31", "category": "Household" }, { "id": "d220", "amount": 31.68, "description": "Pharmacy", "date": "2025-12-28", "category": "Other" }, { "id": "d221", "amount": 29.48, "description": "Gift", "date": "2025-12-24", "category": "Other" }, { "id": "d222", "amount": 250.0, "description": "Student loan payment", "date": "2025-12-14", "category": "Loans" }, { "id": "d223", "amount": 1850.0, "description": "Apartment rent", "date": "2026-01-01", "category": "Rent" }, { "id": "d224", "amount": 65.0, "description": "Home internet", "date": "2026-01-01", "category": "Internet" }, { "id": "d225", "amount": 58.0, "description": "Hydro bill", "date": "2026-01-01", "category": "Utilities" }, { "id": "d226", "amount": 16.49, "description": "Netflix", "date": "2026-01-01", "category": "Subscriptions" }, { "id": "d227", "amount": 11.99, "description": "Spotify", "date": "2026-01-01", "category": "Subscriptions" }, { "id": "d228", "amount": 32.0, "description": "Tenant insurance", "date": "2026-01-01", "category": "Insurance" }, { "id": "d229", "amount": 77.04, "description": "Farm Boy", "date": "2026-01-22", "category": "Groceries" }, { "id": "d230", "amount": 91.89, "description": "Farm Boy", "date": "2026-01-27", "category": "Groceries" }, { "id": "d231", "amount": 24.05, "description": "Sobeys", "date": "2026-01-20", "category": "Groceries" }, { "id": "d232", "amount": 64.89, "description": "Sobeys", "date": "2026-01-13", "category": "Groceries" }, { "id": "d233", "amount": 70.85, "description": "Loblaws", "date": "2026-01-01", "category": "Groceries" }, { "id": "d234", "amount": 35.81, "description": "Farm Boy", "date": "2026-01-05", "category": "Groceries" }, { "id": "d235", "amount": 46.88, "description": "Farm Boy", "date": "2026-01-09", "category": "Groceries" }, { "id": "d236", "amount": 47.65, "description": "Metro", "date": "2026-01-15", "category": "Groceries" }, { "id": "d237", "amount": 18.84, "description": "Pizza night", "date": "2026-01-09", "category": "Food" }, { "id": "d238", "amount": 9.76, "description": "Pizza night", "date": "2026-01-03", "category": "Food" }, { "id": "d239", "amount": 48.0, "description": "Uber Eats", "date": "2026-01-18", "category": "Food" }, { "id": "d240", "amount": 34.36, "description": "Tim Hortons", "date": "2026-01-12", "category": "Food" }, { "id": "d241", "amount": 38.42, "description": "Uber Eats", "date": "2026-01-25", "category": "Food" }, { "id": "d242", "amount": 16.78, "description": "Tim Hortons", "date": "2026-01-31", "category": "Food" }, { "id": "d243", "amount": 14.94, "description": "Chipotle", "date": "2026-01-01", "category": "Food" }, { "id": "d244", "amount": 35.11, "description": "Pizza night", "date": "2026-01-05", "category": "Food" }, { "id": "d245", "amount": 19.95, "description": "TTC fare", "date": "2026-01-31", "category": "Transport" }, { "id": "d246", "amount": 11.03, "description": "Gas station", "date": "2026-01-09", "category": "Transport" }, { "id": "d247", "amount": 29.33, "description": "Uber", "date": "2026-01-20", "category": "Transport" }, { "id": "d248", "amount": 9.24, "description": "Gas station", "date": "2026-01-06", "category": "Transport" }, { "id": "d249", "amount": 23.27, "description": "Gas station", "date": "2026-01-01", "category": "Transport" }, { "id": "d250", "amount": 17.9, "description": "Parking", "date": "2026-01-30", "category": "Transport" }, { "id": "d251", "amount": 8.28, "description": "TTC fare", "date": "2026-01-23", "category": "Transport" }, { "id": "d252", "amount": 9.06, "description": "TTC fare", "date": "2026-01-23", "category": "Transport" }, { "id": "d253", "amount": 104.19, "description": "Hudson's Bay", "date": "2026-01-28", "category": "Shopping" }, { "id": "d254", "amount": 101.74, "description": "Hudson's Bay", "date": "2026-01-26", "category": "Shopping" }, { "id": "d255", "amount": 63.84, "description": "Hudson's Bay", "date": "2026-01-12", "category": "Shopping" }, { "id": "d256", "amount": 72.14, "description": "Amazon order", "date": "2026-01-12", "category": "Shopping" }, { "id": "d257", "amount": 61.34, "description": "Bar night", "date": "2026-01-01", "category": "Entertainment" }, { "id": "d258", "amount": 69.65, "description": "Bar night", "date": "2026-01-04", "category": "Entertainment" }, { "id": "d259", "amount": 54.44, "description": "Bar night", "date": "2026-01-21", "category": "Entertainment" }, { "id": "d260", "amount": 41.26, "description": "Home Depot", "date": "2026-01-06", "category": "Household" }, { "id": "d261", "amount": 33.1, "description": "IKEA accessories", "date": "2026-01-30", "category": "Household" }, { "id": "d262", "amount": 22.18, "description": "Shoppers Drug Mart", "date": "2026-01-19", "category": "Other" }, { "id": "d263", "amount": 20.27, "description": "Misc purchase", "date": "2026-01-08", "category": "Other" }, { "id": "d264", "amount": 41.02, "description": "Gift", "date": "2026-01-15", "category": "Other" }, { "id": "d265", "amount": 250.0, "description": "Student loan payment", "date": "2026-01-11", "category": "Loans" }, { "id": "d266", "amount": 1850.0, "description": "Apartment rent", "date": "2026-02-01", "category": "Rent" }, { "id": "d267", "amount": 65.0, "description": "Home internet", "date": "2026-02-01", "category": "Internet" }, { "id": "d268", "amount": 58.0, "description": "Hydro bill", "date": "2026-02-01", "category": "Utilities" }, { "id": "d269", "amount": 16.49, "description": "Netflix", "date": "2026-02-01", "category": "Subscriptions" }, { "id": "d270", "amount": 11.99, "description": "Spotify", "date": "2026-02-01", "category": "Subscriptions" }, { "id": "d271", "amount": 32.0, "description": "Tenant insurance", "date": "2026-02-01", "category": "Insurance" }, { "id": "d272", "amount": 38.12, "description": "Farm Boy", "date": "2026-02-06", "category": "Groceries" }, { "id": "d273", "amount": 47.87, "description": "Metro", "date": "2026-02-26", "category": "Groceries" }, { "id": "d274", "amount": 64.24, "description": "Metro", "date": "2026-02-20", "category": "Groceries" }, { "id": "d275", "amount": 28.51, "description": "No Frills", "date": "2026-02-17", "category": "Groceries" }, { "id": "d276", "amount": 59.13, "description": "Farm Boy", "date": "2026-02-24", "category": "Groceries" }, { "id": "d277", "amount": 74.49, "description": "No Frills", "date": "2026-02-25", "category": "Groceries" }, { "id": "d278", "amount": 56.06, "description": "Farm Boy", "date": "2026-02-21", "category": "Groceries" }, { "id": "d279", "amount": 44.36, "description": "Loblaws", "date": "2026-02-01", "category": "Groceries" }, { "id": "d280", "amount": 20.94, "description": "Tim Hortons", "date": "2026-02-23", "category": "Food" }, { "id": "d281", "amount": 27.46, "description": "Ramen Isshin", "date": "2026-02-19", "category": "Food" }, { "id": "d282", "amount": 25.59, "description": "Ramen Isshin", "date": "2026-02-17", "category": "Food" }, { "id": "d283", "amount": 21.9, "description": "Chipotle", "date": "2026-02-24", "category": "Food" }, { "id": "d284", "amount": 19.57, "description": "Pizza night", "date": "2026-02-23", "category": "Food" }, { "id": "d285", "amount": 13.71, "description": "Tim Hortons", "date": "2026-02-09", "category": "Food" }, { "id": "d286", "amount": 13.66, "description": "Ramen Isshin", "date": "2026-02-07", "category": "Food" }, { "id": "d287", "amount": 16.47, "description": "Tim Hortons", "date": "2026-02-18", "category": "Food" }, { "id": "d288", "amount": 35.3, "description": "BikeShare", "date": "2026-02-09", "category": "Transport" }, { "id": "d289", "amount": 14.49, "description": "BikeShare", "date": "2026-02-17", "category": "Transport" }, { "id": "d290", "amount": 14.89, "description": "TTC fare", "date": "2026-02-04", "category": "Transport" }, { "id": "d291", "amount": 15.07, "description": "TTC fare", "date": "2026-02-12", "category": "Transport" }, { "id": "d292", "amount": 9.8, "description": "BikeShare", "date": "2026-02-23", "category": "Transport" }, { "id": "d293", "amount": 22.6, "description": "Uber", "date": "2026-02-02", "category": "Transport" }, { "id": "d294", "amount": 25.14, "description": "TTC fare", "date": "2026-02-23", "category": "Transport" }, { "id": "d295", "amount": 79.42, "description": "Amazon order", "date": "2026-02-04", "category": "Shopping" }, { "id": "d296", "amount": 65.13, "description": "Mark's", "date": "2026-02-16", "category": "Shopping" }, { "id": "d297", "amount": 45.02, "description": "Amazon order", "date": "2026-02-06", "category": "Shopping" }, { "id": "d298", "amount": 30.21, "description": "Mark's", "date": "2026-02-28", "category": "Shopping" }, { "id": "d299", "amount": 70.62, "description": "Mark's", "date": "2026-02-03", "category": "Shopping" }, { "id": "d300", "amount": 60.67, "description": "Concert tickets", "date": "2026-02-05", "category": "Entertainment" }, { "id": "d301", "amount": 14.4, "description": "Dollarama", "date": "2026-02-03", "category": "Household" }, { "id": "d302", "amount": 40.74, "description": "IKEA accessories", "date": "2026-02-25", "category": "Household" }, { "id": "d303", "amount": 27.82, "description": "Pharmacy", "date": "2026-02-08", "category": "Other" }, { "id": "d304", "amount": 45.85, "description": "Shoppers Drug Mart", "date": "2026-02-15", "category": "Other" }, { "id": "d305", "amount": 33.02, "description": "Shoppers Drug Mart", "date": "2026-02-14", "category": "Other" }, { "id": "d306", "amount": 250.0, "description": "Student loan payment", "date": "2026-02-20", "category": "Loans" }, { "id": "d307", "amount": 1850.0, "description": "Apartment rent", "date": "2026-03-01", "category": "Rent" }, { "id": "d308", "amount": 65.0, "description": "Home internet", "date": "2026-03-01", "category": "Internet" }, { "id": "d309", "amount": 58.0, "description": "Hydro bill", "date": "2026-03-01", "category": "Utilities" }, { "id": "d310", "amount": 16.49, "description": "Netflix", "date": "2026-03-01", "category": "Subscriptions" }, { "id": "d311", "amount": 11.99, "description": "Spotify", "date": "2026-03-01", "category": "Subscriptions" }, { "id": "d312", "amount": 32.0, "description": "Tenant insurance", "date": "2026-03-01", "category": "Insurance" }, { "id": "d313", "amount": 42.11, "description": "No Frills", "date": "2026-03-21", "category": "Groceries" }, { "id": "d314", "amount": 40.23, "description": "No Frills", "date": "2026-03-03", "category": "Groceries" }, { "id": "d315", "amount": 33.9, "description": "Loblaws", "date": "2026-03-18", "category": "Groceries" }, { "id": "d316", "amount": 74.39, "description": "Farm Boy", "date": "2026-03-14", "category": "Groceries" }, { "id": "d317", "amount": 24.48, "description": "Metro", "date": "2026-03-16", "category": "Groceries" }, { "id": "d318", "amount": 75.43, "description": "Metro", "date": "2026-03-10", "category": "Groceries" }, { "id": "d319", "amount": 74.24, "description": "Loblaws", "date": "2026-03-15", "category": "Groceries" }, { "id": "d320", "amount": 34.79, "description": "Chipotle", "date": "2026-03-26", "category": "Food" }, { "id": "d321", "amount": 25.58, "description": "Tim Hortons", "date": "2026-03-30", "category": "Food" }, { "id": "d322", "amount": 34.26, "description": "Tim Hortons", "date": "2026-03-18", "category": "Food" }, { "id": "d323", "amount": 41.24, "description": "Ramen Isshin", "date": "2026-03-30", "category": "Food" }, { "id": "d324", "amount": 15.47, "description": "Uber Eats", "date": "2026-03-03", "category": "Food" }, { "id": "d325", "amount": 38.21, "description": "Chipotle", "date": "2026-03-10", "category": "Food" }, { "id": "d326", "amount": 26.13, "description": "Ramen Isshin", "date": "2026-03-19", "category": "Food" }, { "id": "d327", "amount": 26.99, "description": "Gas station", "date": "2026-03-23", "category": "Transport" }, { "id": "d328", "amount": 21.01, "description": "Gas station", "date": "2026-03-31", "category": "Transport" }, { "id": "d329", "amount": 8.41, "description": "Parking", "date": "2026-03-16", "category": "Transport" }, { "id": "d330", "amount": 28.04, "description": "Parking", "date": "2026-03-02", "category": "Transport" }, { "id": "d331", "amount": 6.78, "description": "Gas station", "date": "2026-03-20", "category": "Transport" }, { "id": "d332", "amount": 23.61, "description": "BikeShare", "date": "2026-03-08", "category": "Transport" }, { "id": "d333", "amount": 23.29, "description": "Gas station", "date": "2026-03-01", "category": "Transport" }, { "id": "d334", "amount": 87.71, "description": "Hudson's Bay", "date": "2026-03-16", "category": "Shopping" }, { "id": "d335", "amount": 37.42, "description": "IKEA", "date": "2026-03-30", "category": "Shopping" }, { "id": "d336", "amount": 85.92, "description": "Mark's", "date": "2026-03-19", "category": "Shopping" }, { "id": "d337", "amount": 32.88, "description": "Bar night", "date": "2026-03-03", "category": "Entertainment" }, { "id": "d338", "amount": 52.21, "description": "Steam purchase", "date": "2026-03-11", "category": "Entertainment" }, { "id": "d339", "amount": 31.79, "description": "Concert tickets", "date": "2026-03-28", "category": "Entertainment" }, { "id": "d340", "amount": 29.29, "description": "Bar night", "date": "2026-03-23", "category": "Entertainment" }, { "id": "d341", "amount": 32.56, "description": "Canadian Tire", "date": "2026-03-27", "category": "Household" }, { "id": "d342", "amount": 25.46, "description": "Home Depot", "date": "2026-03-11", "category": "Household" }, { "id": "d343", "amount": 36.94, "description": "Misc purchase", "date": "2026-03-28", "category": "Other" }, { "id": "d344", "amount": 26.18, "description": "Pharmacy", "date": "2026-03-18", "category": "Other" }, { "id": "d345", "amount": 250.0, "description": "Student loan payment", "date": "2026-03-17", "category": "Loans" }, { "id": "d346", "amount": 1850.0, "description": "Apartment rent", "date": "2026-04-01", "category": "Rent" }, { "id": "d347", "amount": 65.0, "description": "Home internet", "date": "2026-04-01", "category": "Internet" }, { "id": "d348", "amount": 58.0, "description": "Hydro bill", "date": "2026-04-01", "category": "Utilities" }, { "id": "d349", "amount": 16.49, "description": "Netflix", "date": "2026-04-01", "category": "Subscriptions" }, { "id": "d350", "amount": 11.99, "description": "Spotify", "date": "2026-04-01", "category": "Subscriptions" }, { "id": "d351", "amount": 32.0, "description": "Tenant insurance", "date": "2026-04-01", "category": "Insurance" }, { "id": "d352", "amount": 79.76, "description": "Farm Boy", "date": "2026-04-21", "category": "Groceries" }, { "id": "d353", "amount": 63.74, "description": "Metro", "date": "2026-04-07", "category": "Groceries" }, { "id": "d354", "amount": 55.3, "description": "Metro", "date": "2026-04-30", "category": "Groceries" }, { "id": "d355", "amount": 31.23, "description": "Farm Boy", "date": "2026-04-23", "category": "Groceries" }, { "id": "d356", "amount": 82.75, "description": "Sobeys", "date": "2026-04-21", "category": "Groceries" }, { "id": "d357", "amount": 45.62, "description": "No Frills", "date": "2026-04-23", "category": "Groceries" }, { "id": "d358", "amount": 53.01, "description": "Sobeys", "date": "2026-04-01", "category": "Groceries" }, { "id": "d359", "amount": 57.07, "description": "Loblaws", "date": "2026-04-08", "category": "Groceries" }, { "id": "d360", "amount": 59.88, "description": "No Frills", "date": "2026-04-04", "category": "Groceries" }, { "id": "d361", "amount": 25.2, "description": "Ramen Isshin", "date": "2026-04-17", "category": "Food" }, { "id": "d362", "amount": 18.51, "description": "Pizza night", "date": "2026-04-16", "category": "Food" }, { "id": "d363", "amount": 23.96, "description": "Tim Hortons", "date": "2026-04-18", "category": "Food" }, { "id": "d364", "amount": 28.82, "description": "Chipotle", "date": "2026-04-30", "category": "Food" }, { "id": "d365", "amount": 42.7, "description": "Tim Hortons", "date": "2026-04-29", "category": "Food" }, { "id": "d366", "amount": 22.26, "description": "Pizza night", "date": "2026-04-09", "category": "Food" }, { "id": "d367", "amount": 19.42, "description": "Chipotle", "date": "2026-04-26", "category": "Food" }, { "id": "d368", "amount": 31.12, "description": "Gas station", "date": "2026-04-10", "category": "Transport" }, { "id": "d369", "amount": 31.96, "description": "Parking", "date": "2026-04-19", "category": "Transport" }, { "id": "d370", "amount": 20.53, "description": "BikeShare", "date": "2026-04-15", "category": "Transport" }, { "id": "d371", "amount": 28.89, "description": "BikeShare", "date": "2026-04-11", "category": "Transport" }, { "id": "d372", "amount": 111.05, "description": "IKEA", "date": "2026-04-15", "category": "Shopping" }, { "id": "d373", "amount": 79.18, "description": "Winners", "date": "2026-04-23", "category": "Shopping" }, { "id": "d374", "amount": 22.67, "description": "Mark's", "date": "2026-04-08", "category": "Shopping" }, { "id": "d375", "amount": 93.46, "description": "Mark's", "date": "2026-04-24", "category": "Shopping" }, { "id": "d376", "amount": 59.31, "description": "Mark's", "date": "2026-04-26", "category": "Shopping" }, { "id": "d377", "amount": 19.57, "description": "Cineplex", "date": "2026-04-16", "category": "Entertainment" }, { "id": "d378", "amount": 64.18, "description": "Steam purchase", "date": "2026-04-19", "category": "Entertainment" }, { "id": "d379", "amount": 8.83, "description": "IKEA accessories", "date": "2026-04-04", "category": "Household" }, { "id": "d380", "amount": 55.03, "description": "IKEA accessories", "date": "2026-04-05", "category": "Household" }, { "id": "d381", "amount": 42.39, "description": "Pharmacy", "date": "2026-04-03", "category": "Other" }, { "id": "d382", "amount": 250.0, "description": "Student loan payment", "date": "2026-04-11", "category": "Loans" }, { "id": "d383", "amount": 1850.0, "description": "Apartment rent", "date": "2026-05-01", "category": "Rent" }, { "id": "d384", "amount": 65.0, "description": "Home internet", "date": "2026-05-01", "category": "Internet" }, { "id": "d385", "amount": 58.0, "description": "Hydro bill", "date": "2026-05-01", "category": "Utilities" }, { "id": "d386", "amount": 16.49, "description": "Netflix", "date": "2026-05-01", "category": "Subscriptions" }, { "id": "d387", "amount": 11.99, "description": "Spotify", "date": "2026-05-01", "category": "Subscriptions" }, { "id": "d388", "amount": 32.0, "description": "Tenant insurance", "date": "2026-05-01", "category": "Insurance" }, { "id": "d389", "amount": 50.88, "description": "Sobeys", "date": "2026-05-28", "category": "Groceries" }, { "id": "d390", "amount": 88.3, "description": "Farm Boy", "date": "2026-05-11", "category": "Groceries" }, { "id": "d391", "amount": 27.2, "description": "Sobeys", "date": "2026-05-02", "category": "Groceries" }, { "id": "d392", "amount": 97.8, "description": "Metro", "date": "2026-05-21", "category": "Groceries" }, { "id": "d393", "amount": 54.98, "description": "Loblaws", "date": "2026-05-24", "category": "Groceries" }, { "id": "d394", "amount": 55.72, "description": "Loblaws", "date": "2026-05-04", "category": "Groceries" }, { "id": "d395", "amount": 90.66, "description": "Metro", "date": "2026-05-23", "category": "Groceries" }, { "id": "d396", "amount": 82.51, "description": "Metro", "date": "2026-05-02", "category": "Groceries" }, { "id": "d397", "amount": 25.8, "description": "Ramen Isshin", "date": "2026-05-12", "category": "Food" }, { "id": "d398", "amount": 25.07, "description": "Chipotle", "date": "2026-05-08", "category": "Food" }, { "id": "d399", "amount": 15.63, "description": "Tim Hortons", "date": "2026-05-22", "category": "Food" }, { "id": "d400", "amount": 42.96, "description": "Chipotle", "date": "2026-05-03", "category": "Food" }, { "id": "d401", "amount": 28.41, "description": "Tim Hortons", "date": "2026-05-20", "category": "Food" }, { "id": "d402", "amount": 18.06, "description": "Tim Hortons", "date": "2026-05-19", "category": "Food" }, { "id": "d403", "amount": 26.92, "description": "Ramen Isshin", "date": "2026-05-21", "category": "Food" }, { "id": "d404", "amount": 33.04, "description": "Parking", "date": "2026-05-29", "category": "Transport" }, { "id": "d405", "amount": 10.74, "description": "BikeShare", "date": "2026-05-22", "category": "Transport" }, { "id": "d406", "amount": 35.63, "description": "Gas station", "date": "2026-05-15", "category": "Transport" }, { "id": "d407", "amount": 26.71, "description": "Parking", "date": "2026-05-10", "category": "Transport" }, { "id": "d408", "amount": 39.32, "description": "IKEA", "date": "2026-05-28", "category": "Shopping" }, { "id": "d409", "amount": 29.41, "description": "Mark's", "date": "2026-05-13", "category": "Shopping" }, { "id": "d410", "amount": 56.41, "description": "Hudson's Bay", "date": "2026-05-13", "category": "Shopping" }, { "id": "d411", "amount": 20.35, "description": "IKEA", "date": "2026-05-10", "category": "Shopping" }, { "id": "d412", "amount": 47.37, "description": "Mark's", "date": "2026-05-27", "category": "Shopping" }, { "id": "d413", "amount": 56.71, "description": "Museum pass", "date": "2026-05-30", "category": "Entertainment" }, { "id": "d414", "amount": 40.78, "description": "Dollarama", "date": "2026-05-25", "category": "Household" }, { "id": "d415", "amount": 42.38, "description": "Dollarama", "date": "2026-05-12", "category": "Household" }, { "id": "d416", "amount": 35.64, "description": "Gift", "date": "2026-05-09", "category": "Other" }, { "id": "d417", "amount": 21.59, "description": "Misc purchase", "date": "2026-05-29", "category": "Other" }, { "id": "d418", "amount": 33.5, "description": "Misc purchase", "date": "2026-05-15", "category": "Other" }, { "id": "d419", "amount": 250.0, "description": "Student loan payment", "date": "2026-05-03", "category": "Loans" }, { "id": "d420", "amount": 1850.0, "description": "Apartment rent", "date": "2026-06-01", "category": "Rent" }, { "id": "d421", "amount": 65.0, "description": "Home internet", "date": "2026-06-01", "category": "Internet" }, { "id": "d422", "amount": 58.0, "description": "Hydro bill", "date": "2026-06-01", "category": "Utilities" }, { "id": "d423", "amount": 16.49, "description": "Netflix", "date": "2026-06-01", "category": "Subscriptions" }, { "id": "d424", "amount": 11.99, "description": "Spotify", "date": "2026-06-01", "category": "Subscriptions" }, { "id": "d425", "amount": 32.0, "description": "Tenant insurance", "date": "2026-06-01", "category": "Insurance" }, { "id": "d426", "amount": 32.04, "description": "No Frills", "date": "2026-06-06", "category": "Groceries" }, { "id": "d427", "amount": 62.34, "description": "Metro", "date": "2026-06-18", "category": "Groceries" }, { "id": "d428", "amount": 85.12, "description": "Metro", "date": "2026-06-30", "category": "Groceries" }, { "id": "d429", "amount": 95.52, "description": "Farm Boy", "date": "2026-06-09", "category": "Groceries" }, { "id": "d430", "amount": 83.12, "description": "Metro", "date": "2026-06-10", "category": "Groceries" }, { "id": "d431", "amount": 32.7, "description": "Loblaws", "date": "2026-06-15", "category": "Groceries" }, { "id": "d432", "amount": 95.51, "description": "Farm Boy", "date": "2026-06-08", "category": "Groceries" }, { "id": "d433", "amount": 49.8, "description": "Sobeys", "date": "2026-06-26", "category": "Groceries" }, { "id": "d434", "amount": 23.06, "description": "Farm Boy", "date": "2026-06-26", "category": "Groceries" }, { "id": "d435", "amount": 23.37, "description": "Pizza night", "date": "2026-06-04", "category": "Food" }, { "id": "d436", "amount": 31.8, "description": "Ramen Isshin", "date": "2026-06-24", "category": "Food" }, { "id": "d437", "amount": 13.23, "description": "Ramen Isshin", "date": "2026-06-27", "category": "Food" }, { "id": "d438", "amount": 9.98, "description": "Pizza night", "date": "2026-06-08", "category": "Food" }, { "id": "d439", "amount": 21.79, "description": "Chipotle", "date": "2026-06-29", "category": "Food" }, { "id": "d440", "amount": 34.26, "description": "Tim Hortons", "date": "2026-06-20", "category": "Food" }, { "id": "d441", "amount": 44.47, "description": "Pizza night", "date": "2026-06-21", "category": "Food" }, { "id": "d442", "amount": 13.55, "description": "Pizza night", "date": "2026-06-10", "category": "Food" }, { "id": "d443", "amount": 20.87, "description": "Uber Eats", "date": "2026-06-02", "category": "Food" }, { "id": "d444", "amount": 13.04, "description": "Uber", "date": "2026-06-04", "category": "Transport" }, { "id": "d445", "amount": 17.66, "description": "TTC fare", "date": "2026-06-18", "category": "Transport" }, { "id": "d446", "amount": 18.57, "description": "BikeShare", "date": "2026-06-12", "category": "Transport" }, { "id": "d447", "amount": 32.56, "description": "TTC fare", "date": "2026-06-24", "category": "Transport" }, { "id": "d448", "amount": 31.01, "description": "Uber", "date": "2026-06-21", "category": "Transport" }, { "id": "d449", "amount": 34.17, "description": "Parking", "date": "2026-06-20", "category": "Transport" }, { "id": "d450", "amount": 26.71, "description": "Uber", "date": "2026-06-09", "category": "Transport" }, { "id": "d451", "amount": 119.71, "description": "Mark's", "date": "2026-06-15", "category": "Shopping" }, { "id": "d452", "amount": 28.63, "description": "IKEA", "date": "2026-06-28", "category": "Shopping" }, { "id": "d453", "amount": 76.26, "description": "IKEA", "date": "2026-06-22", "category": "Shopping" }, { "id": "d454", "amount": 28.55, "description": "Bar night", "date": "2026-06-02", "category": "Entertainment" }, { "id": "d455", "amount": 17.5, "description": "Bar night", "date": "2026-06-04", "category": "Entertainment" }, { "id": "d456", "amount": 70.27, "description": "Museum pass", "date": "2026-06-07", "category": "Entertainment" }, { "id": "d457", "amount": 21.15, "description": "Home Depot", "date": "2026-06-26", "category": "Household" }, { "id": "d458", "amount": 11.02, "description": "Gift", "date": "2026-06-26", "category": "Other" }, { "id": "d459", "amount": 250.0, "description": "Student loan payment", "date": "2026-06-19", "category": "Loans" }];
+      /* DEMO_DATA_END */
+
+      // Demo is fixed to June 2026 (last month of the dataset).
+      var state = {
+        entries: [],
+        viewYear: 2026,
+        viewMonth: 5, // 0-based: 5 = June
+        selectedCategory: null,
+        categoryFilter: null, // when set, Month view's transaction list is filtered to this category
+        editingEntryId: null // when set, the add-transaction sheet is in edit mode for this entry
+      };
+
+
+      // Demo mode: always load from the baked-in static dataset.
+      // No localStorage reads or writes — every visitor sees the same data.
+      function loadData() {
+        state.entries = DEMO_DATA.slice();
+      }
+
+      function saveData() {
+        // No-op in demo mode — data is read-only.
+      }
+
+      function fmtMoney(n) {
+        return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function monthLabel(year, month) {
+        var names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+        return names[month] + ' ' + year;
+      }
+
+      function entriesForView() {
+        return state.entries.filter(function (e) {
+          var d = new Date(e.date + 'T00:00:00');
+          return d.getFullYear() === state.viewYear && d.getMonth() === state.viewMonth;
+        }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+      }
+
+      var MONTH_VIEW_HTML =
+        '<div class="month-nav">' +
+        '<button id="prevMonth" aria-label="Previous month">‹</button>' +
+        '<span class="month-label" id="monthLabel">June 2026</span>' +
+        '<button id="nextMonth" aria-label="Next month">›</button>' +
+        '</div>' +
+        '<div class="summary-grid">' +
+        '<div class="metric-card">' +
+        '<p class="metric-label">Total spent</p>' +
+        '<p class="metric-value spend" id="totalSpend">$0</p>' +
+        '</div>' +
+        '<div class="metric-card">' +
+        '<p class="metric-label">Transactions</p>' +
+        '<p class="metric-value" id="totalCount">0</p>' +
+        '</div>' +
+        '</div>' +
+        '<div id="breakdownSection">' +
+        '<p class="section-title">By category</p>' +
+        '<div id="catBars"></div>' +
+        '</div>' +
+        '<div class="transactions-header">' +
+        '<p class="section-title" style="margin:0;">Transactions</p>' +
+        '<button class="remove-filter-btn" id="removeFilterBtn" style="display:none;">Remove filter ×</button>' +
+        '</div>' +
+        '<div class="entry-list" id="entryList"></div>';
+
+      document.getElementById('monthView').innerHTML = MONTH_VIEW_HTML;
+
+      document.getElementById('removeFilterBtn').addEventListener('click', function () {
+        state.categoryFilter = null;
+        render();
+      });
+
+      function render() {
+        document.getElementById('monthLabel').textContent = monthLabel(state.viewYear, state.viewMonth);
+        var entries = entriesForView();
+
+        var total = entries.reduce(function (sum, e) { return sum + e.amount; }, 0);
+        document.getElementById('totalSpend').textContent = fmtMoney(total);
+        document.getElementById('totalCount').textContent = entries.length;
+
+        var byCat = {};
+        entries.forEach(function (e) {
+          byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+        });
+
+        // If the filtered category has no spending this month (e.g. just switched months),
+        // drop the stale filter rather than silently showing an empty list.
+        if (state.categoryFilter && !byCat[state.categoryFilter]) {
+          state.categoryFilter = null;
+        }
+
+        var catBarsEl = document.getElementById('catBars');
+        var sortedCats = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });
+        if (sortedCats.length === 0) {
+          catBarsEl.innerHTML = '<p class="empty-state">No spending yet this month.</p>';
+        } else {
+          var maxVal = byCat[sortedCats[0]];
+          catBarsEl.innerHTML = sortedCats.map(function (cat) {
+            var pct = maxVal > 0 ? Math.round((byCat[cat] / maxVal) * 100) : 0;
+            var isDimmed = state.categoryFilter && state.categoryFilter !== cat;
+            return '<div class="cat-bar-row' + (isDimmed ? ' dimmed' : '') + '" data-cat="' + escapeHtml(cat) + '">' +
+              '<div class="cat-bar-name">' + cat + '</div>' +
+              '<div class="cat-bar-track"><div class="cat-bar-fill" style="width:' + pct + '%"></div></div>' +
+              '<div class="cat-bar-amt">' + fmtMoney(byCat[cat]) + '</div>' +
+              '</div>';
+          }).join('');
+          catBarsEl.querySelectorAll('.cat-bar-row').forEach(function (row) {
+            row.addEventListener('click', function () {
+              var cat = row.getAttribute('data-cat');
+              state.categoryFilter = (state.categoryFilter === cat) ? null : cat;
+              render();
+            });
+          });
+        }
+
+        document.getElementById('removeFilterBtn').style.display = state.categoryFilter ? '' : 'none';
+
+        var visibleEntries = entries.filter(function (e) {
+          if (state.categoryFilter && e.category !== state.categoryFilter) return false;
+          return true;
+        });
+        var listEl = document.getElementById('entryList');
+        if (visibleEntries.length === 0) {
+          listEl.innerHTML = state.categoryFilter
+            ? '<p class="empty-state">No ' + escapeHtml(state.categoryFilter) + ' transactions this month.</p>'
+            : '<p class="empty-state">No transactions logged for this month yet. Tap + to add one.</p>';
+        } else {
+          listEl.innerHTML = visibleEntries.map(function (e) {
+            var d = new Date(e.date + 'T00:00:00');
+            var dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            return '<div class="entry-card" data-id="' + e.id + '" style="cursor:pointer;">' +
+              '<div class="entry-icon">' + e.category.charAt(0) + '</div>' +
+              '<div class="entry-body">' +
+              '<p class="entry-title">' + escapeHtml(e.description || e.category) + '</p>' +
+              '<p class="entry-meta">' + e.category + ' · ' + dateStr + '</p>' +
+              '</div>' +
+              '<div class="entry-amt">' + fmtMoney(e.amount) + '</div>' +
+              '<button class="entry-del" data-id="' + e.id + '" aria-label="Delete">×</button>' +
+              '</div>';
+          }).join('');
+        }
+      }
+
+      function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function openSheet(editId) {
+        state.editingEntryId = editId || null;
+
+        if (editId) {
+          var existing = state.entries.find(function (en) { return en.id === editId; });
+          if (!existing) { state.editingEntryId = null; editId = null; }
+        }
+
+        if (state.editingEntryId) {
+          var entry = state.entries.find(function (en) { return en.id === state.editingEntryId; });
+          document.getElementById('sheetTitle').textContent = 'Edit transaction';
+          document.getElementById('inputAmount').value = entry.amount;
+          document.getElementById('inputDesc').value = entry.description || '';
+          document.getElementById('inputDate').value = entry.date;
+          state.selectedCategory = entry.category;
+          document.getElementById('saveBtn').textContent = 'Save changes';
+          document.getElementById('deleteEntryBtn').style.display = '';
+        } else {
+          document.getElementById('sheetTitle').textContent = 'Add transaction';
+          state.selectedCategory = null;
+          document.getElementById('inputAmount').value = '';
+          document.getElementById('inputDesc').value = '';
+          var today = new Date();
+          document.getElementById('inputDate').value = today.toISOString().slice(0, 10);
+          document.getElementById('saveBtn').textContent = 'Save transaction';
+          document.getElementById('deleteEntryBtn').style.display = 'none';
+        }
+
+        renderCatGrid();
+        document.getElementById('sheetOverlay').classList.add('open');
+      }
+
+      function closeSheet() {
+        document.getElementById('sheetOverlay').classList.remove('open');
+      }
+
+      function renderCatGrid() {
+        var grid = document.getElementById('catGrid');
+        grid.innerHTML = CATEGORIES.map(function (cat) {
+          var sel = state.selectedCategory === cat ? ' selected' : '';
+          return '<div class="cat-chip' + sel + '" data-cat="' + cat + '">' + cat + '</div>';
+        }).join('');
+        grid.querySelectorAll('.cat-chip').forEach(function (chip) {
+          chip.addEventListener('click', function () {
+            state.selectedCategory = chip.getAttribute('data-cat');
+            grid.querySelectorAll('.cat-chip').forEach(function (c) { c.classList.remove('selected'); });
+            chip.classList.add('selected');
+          });
+        });
+      }
+
+      function saveEntry() {
+        var amount = parseFloat(document.getElementById('inputAmount').value);
+        var desc = document.getElementById('inputDesc').value.trim();
+        var date = document.getElementById('inputDate').value;
+        var category = state.selectedCategory;
+
+        if (!amount || amount <= 0) {
+          alert('Enter an amount greater than 0.');
+          return;
+        }
+        if (!date) {
+          alert('Pick a date.');
+          return;
+        }
+        if (!category) {
+          alert('Pick a category.');
+          return;
+        }
+
+        if (state.editingEntryId) {
+          var entry = state.entries.find(function (en) { return en.id === state.editingEntryId; });
+          if (entry) {
+            entry.amount = Math.round(amount * 100) / 100;
+            entry.description = desc;
+            entry.date = date;
+            entry.category = category;
+          }
+        } else {
+          state.entries.push({
+            id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+            amount: Math.round(amount * 100) / 100,
+            description: desc,
+            date: date,
+            category: category
+          });
+        }
+        saveData();
+
+        var d = new Date(date + 'T00:00:00');
+        state.viewYear = d.getFullYear();
+        state.viewMonth = d.getMonth();
+
+        closeSheet();
+        render();
+      }
+
+      document.getElementById('deleteEntryBtn').addEventListener('click', function () {
+        if (!state.editingEntryId) return;
+        if (!confirm('Delete this transaction? This cannot be undone.')) return;
+        deleteEntry(state.editingEntryId);
+        closeSheet();
+      });
+
+      function deleteEntry(id) {
+        state.entries = state.entries.filter(function (e) { return e.id !== id; });
+        saveData();
+        render();
+      }
+
+      document.getElementById('prevMonth').addEventListener('click', function () {
+        state.viewMonth--;
+        if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+        render();
+      });
+      document.getElementById('nextMonth').addEventListener('click', function () {
+        state.viewMonth++;
+        if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+        render();
+      });
+      document.getElementById('addBtn').addEventListener('click', function () { openSheet(null); });
+      document.getElementById('cancelBtn').addEventListener('click', closeSheet);
+      document.getElementById('saveBtn').addEventListener('click', saveEntry);
+      document.getElementById('sheetOverlay').addEventListener('click', function (e) {
+        if (e.target === document.getElementById('sheetOverlay')) closeSheet();
+      });
+      document.getElementById('entryList').addEventListener('click', function (e) {
+        var delBtn = e.target.closest('.entry-del');
+        if (delBtn) {
+          var id = delBtn.getAttribute('data-id');
+          if (confirm('Delete this transaction?')) deleteEntry(id);
+          return;
+        }
+        var card = e.target.closest('.entry-card');
+        if (card) {
+          openSheet(card.getAttribute('data-id'));
+        }
+      });
+
+      // ---------- Tabs ----------
+
+      function showTab(tab) {
+        var monthView = document.getElementById('monthView');
+        var dashView = document.getElementById('dashboardView');
+        var monthBtn = document.getElementById('tabMonthBtn');
+        var dashBtn = document.getElementById('tabDashboardBtn');
+        var addBtn = document.getElementById('addBtn');
+        if (tab === 'month') {
+          monthView.style.display = '';
+          dashView.style.display = 'none';
+          monthBtn.classList.add('active');
+          dashBtn.classList.remove('active');
+          addBtn.style.display = '';
+          render();
+        } else {
+          monthView.style.display = 'none';
+          dashView.style.display = '';
+          monthBtn.classList.remove('active');
+          dashBtn.classList.add('active');
+          addBtn.style.display = 'none';
+          renderDashboard();
+        }
+      }
+
+      document.getElementById('tabMonthBtn').addEventListener('click', function () { showTab('month'); });
+      document.getElementById('tabDashboardBtn').addEventListener('click', function () { showTab('dashboard'); });
+
+      // ---------- Dashboard ----------
+
+      var DASHBOARD_HTML =
+        '<div class="months-input-row">' +
+        '<label for="monthsToAnalyze">Months to review</label>' +
+        '<input type="number" id="monthsToAnalyze" min="1" max="60" value="3">' +
+        '</div>' +
+        '<p class="section-title">By category</p>' +
+        '<div class="stats-table-wrap"><table class="stats-table" id="statsTable"></table></div>' +
+        '<p class="section-title">Monthly breakdown</p>' +
+        '<div class="chart-wrap" id="chartWrap"></div>' +
+        '<div class="chart-legend" id="chartLegend"></div>' +
+        '<button class="export-btn full-width-btn" id="exportCsvBtn">Export CSV</button>';
+
+      document.getElementById('dashboardView').innerHTML = DASHBOARD_HTML;
+
+      // Distinct, colorblind-friendlier palette, one per category (order matches CATEGORIES)
+      var CHART_COLORS = ['#9a9890', '#d85a30', '#3b6d11', '#3f7cac', '#a8763e', '#7b5ea7', '#c2575a', '#4f9d7d', '#b08900', '#6b6a63', '#5d8aa8', '#9b6b9e', '#c47b3f'];
+
+      function monthKey(dateStr) { return dateStr.slice(0, 7); } // "YYYY-MM"
+
+      function monthKeyLabel(key) {
+        var names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        var parts = key.split('-');
+        return names[parseInt(parts[1], 10) - 1] + ' ' + parts[0];
+      }
+
+      function lastNMonthKeys(n) {
+        // Mirrors the notebook: take the last N distinct months that actually appear in the data,
+        // not just the last N calendar months from today.
+        var allKeys = {};
+        state.entries.forEach(function (e) { allKeys[monthKey(e.date)] = true; });
+        var sorted = Object.keys(allKeys).sort();
+        return sorted.slice(Math.max(0, sorted.length - n));
+      }
+
+      function computeDashboardData(n) {
+        var keys = lastNMonthKeys(n);
+        var keySet = {};
+        keys.forEach(function (k) { keySet[k] = true; });
+
+        var periodEntries = state.entries.filter(function (e) { return keySet[monthKey(e.date)]; });
+
+        // monthly_sums: category -> monthKey -> sum
+        var monthlySums = {};
+        CATEGORIES.forEach(function (c) { monthlySums[c] = {}; keys.forEach(function (k) { monthlySums[c][k] = 0; }); });
+        periodEntries.forEach(function (e) {
+          var k = monthKey(e.date);
+          if (monthlySums[e.category] && monthlySums[e.category][k] !== undefined) {
+            monthlySums[e.category][k] += e.amount;
+          }
+        });
+
+        // Per-category transaction-level stats
+        var byCategory = {};
+        CATEGORIES.forEach(function (c) { byCategory[c] = []; });
+        periodEntries.forEach(function (e) {
+          if (byCategory[e.category]) byCategory[e.category].push(e.amount);
+        });
+
+        var stats = CATEGORIES.map(function (c) {
+          var monthVals = keys.map(function (k) { return monthlySums[c][k]; });
+          var monthlyAverage = monthVals.length ? monthVals.reduce(function (a, b) { return a + b; }, 0) / monthVals.length : 0;
+          var maxMonthly = monthVals.length ? Math.max.apply(null, monthVals) : 0;
+          var minMonthly = monthVals.length ? Math.min.apply(null, monthVals) : 0;
+          var txAmounts = byCategory[c].slice().sort(function (a, b) { return a - b; });
+          var medianTx = 0;
+          if (txAmounts.length) {
+            var mid = Math.floor(txAmounts.length / 2);
+            medianTx = txAmounts.length % 2 ? txAmounts[mid] : (txAmounts[mid - 1] + txAmounts[mid]) / 2;
+          }
+          var totalAmount = txAmounts.reduce(function (a, b) { return a + b; }, 0);
+          return {
+            category: c,
+            monthlyAverage: monthlyAverage,
+            maxMonthly: maxMonthly,
+            minMonthly: minMonthly,
+            medianTx: medianTx,
+            totalAmount: totalAmount,
+            txCount: txAmounts.length
+          };
+        });
+
+        var totalAvgAcrossCats = stats.reduce(function (sum, s) { return sum + s.monthlyAverage; }, 0);
+        stats.forEach(function (s) {
+          s.pctOfTotal = totalAvgAcrossCats > 0 ? (s.monthlyAverage / totalAvgAcrossCats) * 100 : 0;
+        });
+
+        var monthlyTotals = keys.map(function (k) {
+          return CATEGORIES.reduce(function (sum, c) { return sum + monthlySums[c][k]; }, 0);
+        });
+        var overallMonthlyAverage = monthlyTotals.length ? monthlyTotals.reduce(function (a, b) { return a + b; }, 0) / monthlyTotals.length : 0;
+
+        return { keys: keys, monthlySums: monthlySums, stats: stats, monthlyTotals: monthlyTotals, overallMonthlyAverage: overallMonthlyAverage };
+      }
+
+      function renderStatsTable(data) {
+        var sortedStats = data.stats.slice().filter(function (s) { return s.txCount > 0; })
+          .sort(function (a, b) { return b.monthlyAverage - a.monthlyAverage; });
+
+        var totalMonthlyAvg = sortedStats.reduce(function (sum, s) { return sum + s.monthlyAverage; }, 0);
+        var totalAmount = sortedStats.reduce(function (sum, s) { return sum + s.totalAmount; }, 0);
+        var totalTxCount = sortedStats.reduce(function (sum, s) { return sum + s.txCount; }, 0);
+
+        var html = '<thead><tr>' +
+          '<th>Category</th><th>Monthly Avg</th><th>% of Total</th><th>Max Month</th><th>Median Tx</th><th>Total</th><th>Count</th>' +
+          '</tr></thead><tbody>';
+
+        if (sortedStats.length === 0) {
+          html += '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">No data in this period yet.</td></tr>';
+        } else {
+          sortedStats.forEach(function (s) {
+            html += '<tr>' +
+              '<td>' + s.category + '</td>' +
+              '<td>' + fmtMoney(s.monthlyAverage) + '</td>' +
+              '<td>' + s.pctOfTotal.toFixed(1) + '%</td>' +
+              '<td>' + fmtMoney(s.maxMonthly) + '</td>' +
+              '<td>' + fmtMoney(s.medianTx) + '</td>' +
+              '<td>' + fmtMoney(s.totalAmount) + '</td>' +
+              '<td>' + s.txCount + '</td>' +
+              '</tr>';
+          });
+          html += '<tr class="total-row">' +
+            '<td>Total</td>' +
+            '<td>' + fmtMoney(totalMonthlyAvg) + '</td>' +
+            '<td>100.0%</td>' +
+            '<td>—</td><td>—</td>' +
+            '<td>' + fmtMoney(totalAmount) + '</td>' +
+            '<td>' + totalTxCount + '</td>' +
+            '</tr>';
+        }
+        html += '</tbody>';
+        document.getElementById('statsTable').innerHTML = html;
+      }
+
+      function renderChart(data) {
+        var activeCats = CATEGORIES.filter(function (c) {
+          return data.keys.some(function (k) { return data.monthlySums[c][k] > 0; });
+        });
+
+        var wrap = document.getElementById('chartWrap');
+        var legend = document.getElementById('chartLegend');
+
+        if (data.keys.length === 0 || activeCats.length === 0) {
+          wrap.innerHTML = '<p class="empty-state">No data to chart for this period.</p>';
+          legend.innerHTML = '';
+          return;
+        }
+
+        var barCount = data.keys.length;
+        var barW = 38, gap = 18;
+        var chartW = Math.max(280, barCount * (barW + gap) + gap);
+        var chartH = 240;
+        var topPad = 12, bottomPad = 34;
+        var plotH = chartH - topPad - bottomPad;
+        var maxTotal = Math.max.apply(null, data.monthlyTotals.concat([data.overallMonthlyAverage, 1]));
+
+        var svg = '<svg viewBox="0 0 ' + chartW + ' ' + chartH + '" width="' + chartW + '" height="' + chartH + '" xmlns="http://www.w3.org/2000/svg">';
+
+        data.keys.forEach(function (k, i) {
+          var x = gap + i * (barW + gap);
+          var yCursor = topPad + plotH;
+          activeCats.forEach(function (c) {
+            var val = data.monthlySums[c][k];
+            if (val <= 0) return;
+            var h = (val / maxTotal) * plotH;
+            var y = yCursor - h;
+            var colorIdx = CATEGORIES.indexOf(c) % CHART_COLORS.length;
+            svg += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + barW + '" height="' + h.toFixed(1) + '" fill="' + CHART_COLORS[colorIdx] + '" rx="2"></rect>';
+            yCursor = y;
+          });
+          svg += '<text x="' + (x + barW / 2).toFixed(1) + '" y="' + (chartH - 12) + '" font-size="10" text-anchor="middle" fill="var(--text-secondary)">' + monthKeyLabel(k) + '</text>';
+        });
+
+        var avgY = topPad + plotH - (data.overallMonthlyAverage / maxTotal) * plotH;
+        svg += '<line x1="0" y1="' + avgY.toFixed(1) + '" x2="' + chartW + '" y2="' + avgY.toFixed(1) + '" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="5,4"></line>';
+        svg += '<text x="' + (chartW - 4) + '" y="' + (avgY - 5).toFixed(1) + '" font-size="10" text-anchor="end" fill="var(--accent)" font-weight="600">Avg ' + fmtMoney(data.overallMonthlyAverage) + '</text>';
+
+        svg += '</svg>';
+        wrap.innerHTML = svg;
+
+        legend.innerHTML = activeCats.map(function (c) {
+          var colorIdx = CATEGORIES.indexOf(c) % CHART_COLORS.length;
+          return '<div class="chart-legend-item"><span class="chart-legend-swatch" style="background:' + CHART_COLORS[colorIdx] + '"></span>' + c + '</div>';
+        }).join('');
+      }
+
+      function renderDashboard() {
+        var n = parseInt(document.getElementById('monthsToAnalyze').value, 10);
+        if (!n || n < 1) n = 1;
+        var data = computeDashboardData(n);
+        renderStatsTable(data);
+        renderChart(data);
+      }
+
+      document.getElementById('monthsToAnalyze').addEventListener('input', function () {
+        renderDashboard();
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', function () {
+        if (state.entries.length === 0) {
+          alert('No transactions to export yet.');
+          return;
+        }
+        var sorted = state.entries.slice().sort(function (a, b) { return a.date.localeCompare(b.date); });
+        var lines = ['Date,Category,Amount,Note'];
+        sorted.forEach(function (e) {
+          var note = (e.description || '').replace(/"/g, '""');
+          if (note.indexOf(',') !== -1 || note.indexOf('"') !== -1) note = '"' + note + '"';
+          lines.push(e.date + ',' + e.category + ',' + e.amount.toFixed(2) + ',' + note);
+        });
+        var csvText = lines.join('\n');
+        var blob = new Blob([csvText], { type: 'text/csv' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        var today = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = 'expense-export-' + today + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
+
+      loadData();
+      render();
+    })();
+  </script>
+
+</body>
+
+</html>
